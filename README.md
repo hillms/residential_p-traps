@@ -1,8 +1,8 @@
-# Temporal Stability and Niche Partitioning of Bacterial Communities in Paired Residential Sink P-traps
+# Temporal Dynamics of Bacterial Communities in Two Co-located Residential Sink P-traps
 
 This repository contains the code and analytical workflows for the manuscript:
 
-**"Temporal stability and niche partitioning of bacterial communities in paired residential sink P-traps"**
+**"Temporal dynamics of bacterial communities in two co-located residential sink P-traps: a longitudinal case study"** (in revision, *Microbiology Spectrum*)
 
 ## Overview
 
@@ -15,7 +15,8 @@ This study investigates the microbial communities in paired residential sink P-t
 ├── 01_preprocessing/          # Data preprocessing and quality control
 ├── 02_diversity_analysis/     # Alpha and beta diversity analyses
 ├── 03_differential_abundance/ # ALDEx2 differential abundance analysis
-├── 04_temporal_stability/     # Temporal stability and predictive modeling
+├── 04_temporal_stability/     # Original temporal stability analysis (superseded by 05_revision)
+├── 05_revision/               # Revised analyses for the Microbiology Spectrum revision (Dec 2026)
 └── figures/                   # Code for generating publication figures
 ```
 
@@ -47,6 +48,29 @@ This study investigates the microbial communities in paired residential sink P-t
 - Generalized Additive Models (GAMs)
 - ARIMA predictive modeling
 - Cross-validation for predictive accuracy
+
+## Revision Analyses (`05_revision/`, December 2026)
+
+These scripts produce the results reported in the revised manuscript. They replace the stability metrics in `04_temporal_stability/`, which measured change as dissimilarity from a single day-1 sample. Sink A's day-1 sample was atypical of its later community, so that baseline compressed Sink A's variability metrics. The revised analysis uses the mean of all week-1 samples as the reference, adds baseline-free measures (consecutive-day turnover, distance to centroid, time-decay Mantel test), and checks sensitivity to missing days. It also corrects the GAM in the original analysis, which included the baseline sample compared with itself.
+
+| Script | Output (in `output/revision/`) |
+|---|---|
+| `01_revision_analyses.R` | Weekly alpha diversity with Dunn's tests; stability components; stationarity and missing-day checks; Fig. S3 (genera over time) |
+| `02_baseline_sensitivity.R` | Sensitivity of CV and MSSD to the choice of baseline sample |
+| `03_baseline_free_checks.R` | Week-1-reference series and time-decay Mantel tests |
+| `04_table1_revised.R` | Table 1 |
+| `05_tableS2_and_taxonomy.R` | Table S2 (reference and missing-day sensitivity); genus/species classification rates |
+| `06_figure2_revised.R` | Figure 2 |
+| `07_sampling_frequency_revised.R` | Sampling-frequency subsampling analysis |
+| `08_figureS4_plot.R` | Fig. S4 (run after script 07) |
+
+Run from the repository root. The scripts expect three input files in `data/` (not included in this repository):
+
+- `mctoolsr_asv_table_MSH.txt`: ASV count table with taxonomy (mctoolsr format), from the preprocessing workflow
+- `sink_metadata_MSH_60days.txt`: sample metadata (SampleID, Sink, Day, Week, ...)
+- `beta_div_graph_dfs.RData`: day-1-baseline dissimilarity series (`rare_beta_div_dfs`), from `02_diversity_analysis/beta_diversity.R`; used only to reproduce the original-analysis values
+
+Additional R packages: `patchwork`, `tseries`, `zoo`.
 
 ## Software Requirements
 
@@ -133,23 +157,25 @@ source("02_diversity_analysis/beta_diversity.R")
 # 3. Differential abundance
 source("03_differential_abundance/aldex2_analysis.R")
 
-# 4. Temporal stability
-source("04_temporal_stability/stability_metrics.R")
-source("04_temporal_stability/predictive_modeling.R")
+# 4. Temporal stability (original analysis; superseded by 05_revision)
+source("04_temporal_stability/temporal_stability_analysis.R")
 
-# 5. Generate figures
-source("figures/create_publication_figures.R")
+# 5. Figures
+source("figures/figure_differential_abundance.R")
+
+# 6. Revision analyses (run from the repository root; see below)
+for (f in sort(list.files("05_revision", pattern = "\\.R$", full.names = TRUE))) source(f)
 ```
 
 ## Data Availability
 
-Raw sequence files and metadata will publicly available in the NCBI SRA, under BioProject ID: PRJNA1363208, after publication.
+Raw sequence files and metadata are deposited in the NCBI Sequence Read Archive (SRA) under BioProject ID PRJNA1363208.
 
 ## Citation
 
 If you use this code, please cite:
 
-Hill MS, Stiffler W, Rabasco JT, Sun S, Blakley IC, Fodor AA, Gunsch CK. 2016. Temporal stability and niche partitioning of bacterial communities in paired residential sink P-traps.
+Hill MS, Stiffler W, Rabasco JT, Blakley IC, Sun S, Fodor AA, Gunsch CK. Temporal dynamics of bacterial communities in two co-located residential sink P-traps: a longitudinal case study. *Microbiology Spectrum* (in revision).
 
 ## Contact
 
