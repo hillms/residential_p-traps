@@ -172,18 +172,21 @@ permanova_bray <- adonis2(bray_dist ~ Sink,
 cat("\n=== PERMANOVA: Bray-Curtis Dissimilarity ===\n")
 print(permanova_bray)
 
-# Calculate beta diversity from baseline (timepoint 1) for each sink
-# This is used in temporal stability analysis
+# Calculate beta diversity from baseline (first sampling day) for each sink
+# This is used in the original temporal stability analysis (04_temporal_stability).
+# NOTE (Dec 2026): earlier versions of this function indexed samples by Week
+# rather than Day; the series must be indexed by sampling day. The revised
+# analysis (05_revision) uses the mean of all week-1 samples as the reference.
 
-beta_div_from_baseline <- function(dist_matrix, metadata, baseline_timepoint = 1) {
+beta_div_from_baseline <- function(dist_matrix, metadata) {
   results <- data.frame()
   
   for(sink_id in unique(metadata$Sink)) {
     sink_meta <- metadata[metadata$Sink == sink_id, ]
     sink_samples <- rownames(sink_meta)
     
-    # Get baseline sample(s)
-    baseline_samples <- rownames(sink_meta[sink_meta$Week == baseline_timepoint, ])
+    # Get baseline sample(s): first sampling day
+    baseline_samples <- rownames(sink_meta[sink_meta$Day == min(sink_meta$Day), ])
     
     if(length(baseline_samples) > 0) {
       baseline_sample <- baseline_samples[1]  # Take first if multiple
@@ -197,7 +200,7 @@ beta_div_from_baseline <- function(dist_matrix, metadata, baseline_timepoint = 1
         
         results <- rbind(results, data.frame(
           sink_id = sink_id,
-          time_point = sink_meta$Week[i],
+          time_point = sink_meta$Day[i],
           distances = dist_val,
           sample_id = current_sample
         ))
@@ -208,11 +211,11 @@ beta_div_from_baseline <- function(dist_matrix, metadata, baseline_timepoint = 1
   return(results)
 }
 
-# Calculate beta diversity from baseline
-beta_div_dfs <- beta_div_from_baseline(bray_dist, metadata, baseline_timepoint = 1)
+# Calculate beta diversity from baseline (rarefied counts)
+rare_beta_div_dfs <- beta_div_from_baseline(bray_dist, metadata)
 
 # Save for temporal stability analysis
-save(beta_div_dfs, file = "beta_div_graph_dfs.RData")
+save(rare_beta_div_dfs, file = "beta_div_graph_dfs.RData")
 
 cat("\n=== Beta Diversity from Baseline Calculated ===\n")
 cat("Results saved to: beta_div_graph_dfs.RData\n")

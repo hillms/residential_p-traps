@@ -3,6 +3,18 @@
 # Description: Analyzes community stability over time using multiple metrics
 #              including CV, MSSD, autocorrelation, GAMs, and ARIMA models
 ################################################################################
+# ORIGINAL ANALYSIS (manuscript as first submitted). Superseded by 05_revision/.
+# Known issues, corrected in the revision (Microbiology Spectrum, Dec 2026):
+#  1. All metrics use dissimilarity from a single day-1 sample. Sink A's day-1
+#     sample was atypical, which compressed Sink A's CV and MSSD; the revision
+#     uses the mean of all week-1 samples as the reference.
+#  2. The GAM block below includes the baseline day itself (distance 0), which
+#     inflated deviance explained (Sink A 49.9% -> 39.9% when excluded).
+#  3. Missing days are skipped, so samples either side of a gap are treated as
+#     consecutive; the revision checks this explicitly (Table S2).
+# Kept unchanged (apart from using the rarefied series, as in the original
+# analysis) so that the originally reported values can be reproduced.
+################################################################################
 
 # Load required libraries
 library(dplyr)
@@ -18,10 +30,10 @@ library(forecast)  # For ARIMA/autocorrelation (v8.21)
 # Load beta diversity from baseline (created in beta_diversity.R)
 load("beta_div_graph_dfs.RData")
 
-# The beta_div_dfs object should contain:
+# The rare_beta_div_dfs object should contain (rarefied counts):
 # - sink_id: Sink A or B
-# - time_point: Week number
-# - distances: Bray-Curtis dissimilarity from baseline (week 1)
+# - time_point: sampling day (1-61)
+# - distances: Bray-Curtis dissimilarity from the first sampling day
 
 cat("========================================\n")
 cat("Temporal Stability Analysis\n")
@@ -29,10 +41,10 @@ cat("Sink Microbiome Communities\n")
 cat("========================================\n\n")
 
 # Clean up sink_id if needed
-beta_div_dfs$sink_id <- gsub("Sink ", "", beta_div_dfs$sink_id)
+rare_beta_div_dfs$sink_id <- gsub("Sink ", "", rare_beta_div_dfs$sink_id)
 
 # Sort by sink and time
-df <- beta_div_dfs %>% arrange(sink_id, time_point)
+df <- rare_beta_div_dfs %>% arrange(sink_id, time_point)
 
 cat("Data summary:\n")
 cat("Total samples:", nrow(df), "\n")
@@ -152,7 +164,7 @@ gam_results <- list()
 
 for (sink in c("A", "B")) {
   sink_data <- df %>%
-    filter(sink_id == sink) %>%
+    filter(sink_id == sink) %>%  # NOTE: includes the baseline day (distance 0); see header
     arrange(time_point)
   
   # Fit GAM with smooth term for time
